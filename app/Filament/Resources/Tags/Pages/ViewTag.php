@@ -19,6 +19,7 @@ use Filament\Schemas\Schema;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\CSV\Writer as CsvWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
 use function collect;
 use function date;
 use function response;
@@ -45,7 +46,12 @@ final class ViewTag extends ViewRecord
         ];
     }
 
-    public static function getRelations(): array
+    /**
+     * Relation managers shown only on the view page (not on the edit page).
+     *
+     * @return array<class-string<\Filament\Resources\RelationManagers\RelationManager>>
+     */
+    protected function getAllRelationManagers(): array
     {
         return [
             ShopsRelationManager::class,

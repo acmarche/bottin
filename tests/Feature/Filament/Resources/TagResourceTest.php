@@ -6,6 +6,7 @@ use App\Filament\Resources\Tags\Pages\CreateTag;
 use App\Filament\Resources\Tags\Pages\EditTag;
 use App\Filament\Resources\Tags\Pages\ListTags;
 use App\Filament\Resources\Tags\Pages\ViewTag;
+use App\Filament\Resources\Tags\RelationManagers\ShopsRelationManager;
 use App\Models\Shop;
 use App\Models\Tag;
 use App\Models\TagGroup;
@@ -44,6 +45,16 @@ it('can view a tag with linked shops', function () {
         'record' => $tag->id,
     ])
         ->assertOk();
+});
+
+it('shows the shops relation manager on the view page only', function () {
+    $tag = Tag::factory()->create();
+
+    livewire(ViewTag::class, ['record' => $tag->id])
+        ->assertSeeLivewire(ShopsRelationManager::class);
+
+    livewire(EditTag::class, ['record' => $tag->id])
+        ->assertDontSeeLivewire(ShopsRelationManager::class);
 });
 
 it('can render the edit page', function () {
@@ -97,7 +108,7 @@ it('can update a tag', function () {
 it('can delete a tag', function () {
     $tag = Tag::factory()->create();
 
-    livewire(EditTag::class, [
+    livewire(ViewTag::class, [
         'record' => $tag->id,
     ])
         ->callAction(DeleteAction::class)
