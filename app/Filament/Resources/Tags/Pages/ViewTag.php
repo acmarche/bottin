@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Tags\Pages;
 
 use App\Exports\CategoryShopsExport;
 use App\Exports\TagShopsExport;
+use App\Filament\Resources\Tags\RelationManagers\ShopsRelationManager;
 use App\Filament\Resources\Tags\Schemas\TagInfolist;
 use App\Filament\Resources\Tags\TagResource;
 use App\Models\Tag;
@@ -18,7 +19,6 @@ use Filament\Schemas\Schema;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\CSV\Writer as CsvWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-
 use function collect;
 use function date;
 use function response;
@@ -42,6 +42,13 @@ final class ViewTag extends ViewRecord
                 ->icon('tabler-edit'),
             Actions\DeleteAction::make()
                 ->icon('tabler-trash'),
+        ];
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            ShopsRelationManager::class,
         ];
     }
 
