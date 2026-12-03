@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Tags\Pages;
 
 use App\Filament\Resources\Tags\TagResource;
-use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 
 final class EditTag extends EditRecord
@@ -15,8 +15,8 @@ final class EditTag extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make()
-                ->icon('tabler-trash'),
+            ViewAction::make()
+                ->icon('tabler-eye'),
         ];
     }
 }
