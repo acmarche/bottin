@@ -22,7 +22,7 @@ it('returns the category tree with nested children at any depth', function (): v
         ->assertJsonPath('data.0.children.0.children.0.children.0.children', []);
 });
 
-it('shows a category by slug with parent, children and active shops count', function (): void {
+it('shows a category by id with parent, children and active shops count', function (): void {
     $parent = Category::factory()->create(['name' => 'Alimentation']);
     $category = Category::factory()->create(['name' => 'Boulangerie', 'parent_id' => $parent->id, 'logo' => null]);
     $child = Category::factory()->create(['name' => 'Patisserie', 'parent_id' => $category->id]);
@@ -30,7 +30,7 @@ it('shows a category by slug with parent, children and active shops count', func
     $category->shops()->attach(Shop::factory()->create(), ['principal' => true]);
     $category->shops()->attach(Shop::factory()->inactive()->create(), ['principal' => true]);
 
-    $this->getJson("/api/v1/categories/{$category->slug}")
+    $this->getJson("/api/v1/categories/{$category->id}")
         ->assertSuccessful()
         ->assertJsonPath('data.id', $category->id)
         ->assertJsonPath('data.logo', null)
@@ -47,7 +47,7 @@ it('lists the active shops of a category ordered by company', function (): void 
 
     $category->shops()->attach([$zeta->id, $alpha->id, $inactive->id], ['principal' => true]);
 
-    $this->getJson("/api/v1/categories/{$category->slug}")
+    $this->getJson("/api/v1/categories/{$category->id}")
         ->assertSuccessful()
         ->assertJsonCount(2, 'data.shops')
         ->assertJsonPath('data.shops.0.id', $alpha->id)
@@ -64,8 +64,11 @@ it('does not list shops in the category tree', function (): void {
         ->assertJsonMissingPath('data.0.shops');
 });
 
-it('returns 404 for an unknown category', function (): void {
-    $this->getJson('/api/v1/categories/does-not-exist')->assertNotFound();
+it('returns 404 for an unknown category or a slug', function (): void {
+    $category = Category::factory()->create();
+
+    $this->getJson('/api/v1/categories/999999')->assertNotFound();
+    $this->getJson("/api/v1/categories/{$category->slug}")->assertNotFound();
 });
 
 it('builds category logo URLs from the configured base URL', function (): void {

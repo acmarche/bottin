@@ -25,8 +25,8 @@ final class ShopController
     public function index(Request $request): AnonymousResourceCollection
     {
         $validated = $request->validate([
-            'category' => ['sometimes', 'string', 'max:255', Rule::exists(Category::class, 'slug')],
-            'tag' => ['sometimes', 'string', 'max:255'],
+            'category' => ['sometimes', 'integer', Rule::exists(Category::class, 'id')],
+            'tag' => ['sometimes', 'integer'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ]);
 
@@ -34,15 +34,15 @@ final class ShopController
 
         $shops = Shop::query()
             ->active()
-            ->when($validated['category'] ?? null, function (Builder $query, string $categorySlug): void {
-                $categoryIds = Category::query()->where('slug', $categorySlug)->firstOrFail()->descendantsAndSelfIds()->all();
+            ->when($validated['category'] ?? null, function (Builder $query, int|string $categoryId): void {
+                $categoryIds = Category::query()->findOrFail($categoryId)->descendantsAndSelfIds()->all();
 
                 $query->whereHas('categories', fn (Builder $categories) => $categories->whereKey($categoryIds));
             })
-            ->when($validated['tag'] ?? null, fn (Builder $query, string $tagSlug) => $query->whereHas(
+            ->when($validated['tag'] ?? null, fn (Builder $query, int|string $tagId) => $query->whereHas(
                 'tags',
                 fn (Builder $tags) => $tags
-                    ->where('slug', $tagSlug)
+                    ->whereKey($tagId)
                     ->when(! $isAuthenticated, fn (Builder $publicTags) => $publicTags->where('private', false)),
             ))
             ->with($this->relations($isAuthenticated))

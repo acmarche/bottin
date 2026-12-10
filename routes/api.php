@@ -17,7 +17,7 @@ Route::middleware([VerifyApiToken::class, 'throttle:60,1'])->prefix('bottin')->g
 
 Route::middleware([VerifyApiToken::class.':'.VerifyApiToken::STRICT, 'throttle:60,1', 'cache.headers:private;no_cache;etag'])->prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('shops', [ShopController::class, 'index'])->name('shops.index');
-    Route::get('shops/{shop:slug}', [ShopController::class, 'show'])->name('shops.show');
+    Route::get('shops/{shop}', [ShopController::class, 'show'])->whereNumber('shop')->name('shops.show');
     Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
-    Route::get('categories/{category:slug}', [CategoryController::class, 'show'])->name('categories.show');
+    Route::get('categories/{category}', [CategoryController::class, 'show'])->whereNumber('category')->name('categories.show');
 });

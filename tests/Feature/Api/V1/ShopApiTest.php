@@ -16,7 +16,7 @@ it('lists active shops with pagination', function (): void {
     $response = $this->getJson('/api/v1/shops')
         ->assertSuccessful()
         ->assertJsonStructure(['data', 'links', 'meta' => ['current_page', 'per_page', 'total']])
-        ->assertJsonPath('meta.per_page', 25);
+        ->assertJsonPath('meta.per_page', 50);
 
     $ids = collect($response->json('data'))->pluck('id');
 
@@ -47,7 +47,7 @@ it('filters shops by category including its descendants', function (): void {
     $shopElsewhere = Shop::factory()->create();
     $shopElsewhere->categories()->attach($other, ['principal' => true]);
 
-    $ids = collect($this->getJson("/api/v1/shops?category={$parent->slug}")->assertSuccessful()->json('data'))->pluck('id');
+    $ids = collect($this->getJson("/api/v1/shops?category={$parent->id}")->assertSuccessful()->json('data'))->pluck('id');
 
     expect($ids)->toContain($shopInChild->id)
         ->not->toContain($shopElsewhere->id);
@@ -56,7 +56,11 @@ it('filters shops by category including its descendants', function (): void {
 it('rejects an unknown category with a 422', function (): void {
     Shop::factory()->create();
 
-    $this->getJson('/api/v1/shops?category=does-not-exist')
+    $this->getJson('/api/v1/shops?category=999999')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('category');
+
+    $this->getJson('/api/v1/shops?category='.Category::factory()->create()->slug)
         ->assertUnprocessable()
         ->assertJsonValidationErrors('category');
 });
@@ -67,7 +71,7 @@ it('filters shops by public tag', function (): void {
     $taggedShop->tags()->attach($tag);
     $otherShop = Shop::factory()->create();
 
-    $ids = collect($this->getJson("/api/v1/shops?tag={$tag->slug}")->assertSuccessful()->json('data'))->pluck('id');
+    $ids = collect($this->getJson("/api/v1/shops?tag={$tag->id}")->assertSuccessful()->json('data'))->pluck('id');
 
     expect($ids)->toContain($taggedShop->id)
         ->not->toContain($otherShop->id);
@@ -77,12 +81,12 @@ it('ignores private tags when filtering without a token', function (): void {
     $privateTag = Tag::factory()->create(['name' => 'Secret', 'private' => true]);
     Shop::factory()->create()->tags()->attach($privateTag);
 
-    $this->getJson("/api/v1/shops?tag={$privateTag->slug}")
+    $this->getJson("/api/v1/shops?tag={$privateTag->id}")
         ->assertSuccessful()
         ->assertJsonCount(0, 'data');
 });
 
-it('shows a shop by slug with its relations', function (): void {
+it('shows a shop by id with its relations', function (): void {
     $shop = Shop::factory()->create([
         'company' => 'Boulangerie Dupont',
         'street' => 'Rue de la Gare',
@@ -94,7 +98,7 @@ it('shows a shop by slug with its relations', function (): void {
     $shop->tags()->attach(Tag::factory()->create(['name' => 'Pmr', 'private' => false]));
     Schedule::factory()->create(['shop_id' => $shop->id, 'day' => 1, 'is_closed' => false]);
 
-    $this->getJson("/api/v1/shops/{$shop->slug}")
+    $this->getJson("/api/v1/shops/{$shop->id}")
         ->assertSuccessful()
         ->assertJsonPath('data.id', $shop->id)
         ->assertJsonPath('data.company', 'Boulangerie Dupont')
@@ -107,11 +111,13 @@ it('shows a shop by slug with its relations', function (): void {
         ->assertJsonPath('data.images', []);
 });
 
-it('returns 404 for an inactive or unknown shop', function (): void {
+it('returns 404 for an inactive or unknown shop, or a slug', function (): void {
+    $activeShop = Shop::factory()->create();
     $inactiveShop = Shop::factory()->inactive()->create();
 
-    $this->getJson("/api/v1/shops/{$inactiveShop->slug}")->assertNotFound();
-    $this->getJson('/api/v1/shops/does-not-exist')->assertNotFound();
+    $this->getJson("/api/v1/shops/{$inactiveShop->id}")->assertNotFound();
+    $this->getJson('/api/v1/shops/999999')->assertNotFound();
+    $this->getJson("/api/v1/shops/{$activeShop->slug}")->assertNotFound();
 });
 
 it('hides private data without a token', function (): void {
@@ -119,7 +125,7 @@ it('hides private data without a token', function (): void {
     $shop->tags()->attach(Tag::factory()->create(['name' => 'Secret', 'private' => true]));
     Token::factory()->create(['shop_id' => $shop->id]);
 
-    $this->getJson("/api/v1/shops/{$shop->slug}")
+    $this->getJson("/api/v1/shops/{$shop->id}")
         ->assertSuccessful()
         ->assertJsonMissingPath('data.contact')
         ->assertJsonMissingPath('data.comments')
@@ -134,7 +140,7 @@ it('includes private data with a valid API token', function (): void {
     $shop->tags()->attach(Tag::factory()->create(['name' => 'Secret', 'private' => true]));
     $token = Token::factory()->create(['shop_id' => $shop->id]);
 
-    $this->getJson("/api/v1/shops/{$shop->slug}", ['Authorization' => 'Bearer secret-token'])
+    $this->getJson("/api/v1/shops/{$shop->id}", ['Authorization' => 'Bearer secret-token'])
         ->assertSuccessful()
         ->assertJsonPath('data.contact.last_name', 'Dupont')
         ->assertJsonPath('data.comments.note', 'Internal note')
@@ -153,7 +159,7 @@ it('rejects an invalid bearer token with a 401', function (): void {
     User::factory()->api('secret-token')->create();
     $shop = Shop::factory()->create();
 
-    $this->getJson("/api/v1/shops/{$shop->slug}", ['Authorization' => 'Bearer wrong-token'])
+    $this->getJson("/api/v1/shops/{$shop->id}", ['Authorization' => 'Bearer wrong-token'])
         ->assertUnauthorized()
         ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token"')
         ->assertJsonPath('message', 'Invalid API token.');
@@ -167,7 +173,7 @@ it('rejects a token belonging to a user without the API role', function (): void
 });
 
 it('returns JSON errors even without an Accept header', function (): void {
-    $this->get('/api/v1/shops/does-not-exist')
+    $this->get('/api/v1/shops/999999')
         ->assertNotFound()
         ->assertHeader('Content-Type', 'application/json')
         ->assertJsonStructure(['message']);
