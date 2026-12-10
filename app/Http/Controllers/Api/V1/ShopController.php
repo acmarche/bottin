@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 
 final class ShopController
 {
-    private const int DEFAULT_PER_PAGE = 25;
+    private const int DEFAULT_PER_PAGE = 50;
 
     private const int MAX_PER_PAGE = 100;
 
