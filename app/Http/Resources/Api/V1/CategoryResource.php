@@ -30,6 +30,7 @@ final class CategoryResource extends JsonResource
             'shops_count' => $this->whenCounted('shops'),
             'parent' => self::make($this->whenLoaded('parent')),
             'children' => self::collection($this->whenLoaded('children')),
+            'shops' => ShopResource::collection($this->whenLoaded('shops')),
         ];
     }
 

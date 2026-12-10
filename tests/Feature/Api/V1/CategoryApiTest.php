@@ -39,6 +39,31 @@ it('shows a category by slug with parent, children and active shops count', func
         ->assertJsonPath('data.shops_count', 1);
 });
 
+it('lists the active shops of a category ordered by company', function (): void {
+    $category = Category::factory()->create();
+    $zeta = Shop::factory()->create(['company' => 'Zeta']);
+    $alpha = Shop::factory()->create(['company' => 'Alpha']);
+    $inactive = Shop::factory()->inactive()->create();
+
+    $category->shops()->attach([$zeta->id, $alpha->id, $inactive->id], ['principal' => true]);
+
+    $this->getJson("/api/v1/categories/{$category->slug}")
+        ->assertSuccessful()
+        ->assertJsonCount(2, 'data.shops')
+        ->assertJsonPath('data.shops.0.id', $alpha->id)
+        ->assertJsonPath('data.shops.1.id', $zeta->id)
+        ->assertJsonPath('data.shops.0.slug', $alpha->slug);
+});
+
+it('does not list shops in the category tree', function (): void {
+    $category = Category::factory()->create();
+    $category->shops()->attach(Shop::factory()->create(), ['principal' => true]);
+
+    $this->getJson('/api/v1/categories')
+        ->assertSuccessful()
+        ->assertJsonMissingPath('data.0.shops');
+});
+
 it('returns 404 for an unknown category', function (): void {
     $this->getJson('/api/v1/categories/does-not-exist')->assertNotFound();
 });
