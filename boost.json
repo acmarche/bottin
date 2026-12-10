@@ -1,0 +1,32 @@
+{
+    "agents": [
+        "claude_code"
+    ],
+    "cloud": true,
+    "guidelines": true,
+    "mcp": true,
+    "nightwatch_mcp": true,
+    "packages": [
+        "filament/filament",
+        "spatie/laravel-pdf",
+        "filament/blueprint",
+        "fruitcake/laravel-debugbar"
+    ],
+    "sail": false,
+    "skills": [
+        "infer-conventions",
+        "deploying-to-cloud",
+        "ai-sdk-development",
+        "laravel-best-practices",
+        "testing-best-practices",
+        "configure-nightwatch",
+        "scout-development",
+        "tailwindcss-development",
+        "filament-development",
+        "laravel-pdf",
+        "filament-security-audit",
+        "planning-filament",
+        "reviewing-filament-plans",
+        "debug-using-debugbar"
+    ]
+}
